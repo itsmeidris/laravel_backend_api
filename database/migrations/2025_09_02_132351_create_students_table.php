@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->string('phone')->nullable();
             $table->integer('mark');
+            $table->string('profile_image')->nullable();
             $table->timestamps();
         });
     }

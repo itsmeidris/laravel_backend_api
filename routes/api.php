@@ -13,3 +13,6 @@ Route::get('/users/{userId}', [UserController::class, 'getUserById']);
 //This single line automatically get the appropriate HTTP method.
 //Laravel automatically maps HTTP methods + URL patterns to specific controller methods.
 Route::apiResource('students', controller: StudentController::class);
+
+// Additional image-specific routes
+Route::post('/students/{id}/image', [StudentController::class, 'uploadProfileImage']);
