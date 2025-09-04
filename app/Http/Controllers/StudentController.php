@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class StudentController extends Controller
 {
@@ -25,49 +27,55 @@ class StudentController extends Controller
     }
 
     //Create a new student
-    public function store(Request $request)
+    public function register(Request $request)
     {
-        /* $validated = $request->validate(
-            [
-                'name' => 'required|string',
-                'email' => 'required|email|unique:students,email',
-                'mark' => 'required|integer',
-                'profile_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120|dimensions:min_width=100,min_height=100'
-            ]
-        ); */
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string',
-            'email' => 'required|email|unique:students,email',
-            'mark' => 'required|integer',
-            'profile_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120|dimensions:min_width=100,min_height=100'
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|unique:students,email',
+            'password' => 'required|string|min:6',
+            'mark' => 'nullable|integer',
+            'profile_image' => 'nullable|image'
         ]);
-        if ($validator->fails()) {
-            return response()->json([
-                'status' => 'error',
-                'errors' => $validator->errors()
-            ], 422);
-        }
-        $data = $validator->validated();
 
+        $data['password'] = Hash::make($data['password']);
         if ($request->hasFile('profile_image')) {
             $data['profile_image'] = $this->uploadImage($request->file('profile_image'));
         }
-        //Create the student object
         $student = Student::create($data);
-        //Return the object
-        if ($student) {
 
-            return response()->json([
-                'message' => 'Student created successfully',
-                'student' => $student
-            ], 201);
-        } else {
-            return response()->json([
-                'message' => 'Student was not created successfully',
-                //'student' => $student
-            ], status: 400);
-        }
+        return response()->json([
+            'message' => 'Student created successfully',
+            'student' => $student
+        ], 201);
     }
+
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => 'required|string|email',
+            'password' => 'required|string',
+        ]);
+
+        $student = Student::where('email', $credentials['email'])->first();
+
+        if (!$student || !Hash::check($credentials['password'], $student->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid credentials'
+            ], 401);
+        }
+
+        // Create token
+        $token = $student->createToken('api_token')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'student' => $student,
+            'token' => $token
+        ]);
+    }
+
 
     //Get student by ID
     public function show(string $id)
@@ -99,6 +107,9 @@ class StudentController extends Controller
                 'mark' => 'nullable|integer',
             ]
         );
+        if ($request->hasFile('profile_image')) {
+            $data['profile_image'] = $this->uploadImage($request->file('profile_image'));
+        }
         $student->update($validated);
         return response()->json(
             [
@@ -120,6 +131,7 @@ class StudentController extends Controller
         return response()->json(['message' => 'User deleted successfully'], 201);
     }
 
+    //Sign-in as a student
     // Private method to handle image upload
     private function uploadImage($file)
     {

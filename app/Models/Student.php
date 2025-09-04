@@ -3,31 +3,43 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Support\Facades\Storage;
 
-class Student extends Model
+class Student extends Authenticatable
 {
-    use HasFactory;
+    use HasApiTokens, HasFactory, Notifiable;
 
-    //Wich fields can be mass assigned
+    protected $table = "students";
+
     protected $fillable = [
         "name",
         "email",
         "mark",
+        "password",
         "profile_image"
+    ];
+
+    protected $hidden = [
+        'password',
     ];
 
     protected $casts = [
         'mark' => 'integer',
     ];
 
-    // Add this to automatically include image URL in JSON responses
     protected $appends = ['profile_image_url'];
 
-    //Access the full image URL
     public function getProfileImageUrlAttribute()
     {
         return $this->profile_image ? Storage::url($this->profile_image) : null;
+    }
+
+    // Make sure Laravel knows which column is the password
+    public function getAuthPassword()
+    {
+        return $this->password;
     }
 }
